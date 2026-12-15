@@ -4,6 +4,14 @@ const pool = require('../src/config/db');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'rahasia_ponexa_super_aman_2026';
 
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
+
+const isAdminEmail = (email) =>
+  ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+
 const generateToken = (user) => {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
@@ -63,7 +71,7 @@ exports.register = async (req, res) => {
       success: true,
       message: 'Registrasi berhasil',
       token,
-      data: user,
+      data: { ...user, is_admin: isAdminEmail(user.email) },
     });
   } catch (err) {
     console.error('register error:', err);
@@ -121,7 +129,7 @@ exports.login = async (req, res) => {
       success: true,
       message: 'Login berhasil',
       token,
-      data: safeUser,
+      data: { ...safeUser, is_admin: isAdminEmail(safeUser.email) },
     });
   } catch (err) {
     console.error('login error:', err);
@@ -161,7 +169,7 @@ exports.getProfile = async (req, res) => {
 
     return res.json({
       success: true,
-      data: rows[0],
+      data: { ...rows[0], is_admin: isAdminEmail(rows[0].email) },
     });
   } catch (err) {
     console.error('getProfile error:', err);
@@ -219,7 +227,7 @@ exports.updateProfile = async (req, res) => {
     return res.json({
       success: true,
       message: 'Profil berhasil diperbarui',
-      data: rows[0],
+      data: { ...rows[0], is_admin: isAdminEmail(rows[0].email) },
     });
   } catch (err) {
     console.error('updateProfile error:', err);
